@@ -1242,7 +1242,8 @@ th {
   gap: 16px;
 }
 
-.league-standings-image {
+.league-standings-image,
+.tournament-result-image {
   display: block;
   width: 100%;
   height: auto;
