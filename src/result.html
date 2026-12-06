@@ -26,39 +26,42 @@
             <h2 class="match-section-title">トーナメント最終結果</h2>
             <img src="./images/result/tournament.png" class="tournament-result-image" width="3840" height="2160"
                 alt="トーナメント表。優勝はふひ隊、準優勝は志天NFG、3位はシズマは朝ごはん、4位は宴樂隊。">
+            <p>優勝は、<strong>ふひ隊</strong>に決まりました！</p>
         </section>
 
         <section class="card league-standings-section">
             <h2 class="match-section-title">リーグ表</h2>
             <div class="league-standings-list">
-                <img src="./images/result/leagueA.png" alt="リーグA表" class="league-standings-image">
-                <img src="./images/result/leagueB.png" alt="リーグB表" class="league-standings-image">
-                <img src="./images/result/leagueC.png" alt="リーグC表" class="league-standings-image">
+                <img src="./images/result/leagueA.png" alt="リーグA表" class="league-standings-image" width="4854" height="1586">
+                <img src="./images/result/leagueB.png" alt="リーグB表" class="league-standings-image" width="4854" height="1587">
+                <img src="./images/result/leagueC.png" alt="リーグC表" class="league-standings-image" width="4854" height="1587">
             </div>
         </section>
 
-        <section class="card match-section">
+        <section class="card match-section" id="resultListSection">
             <h2 class="match-section-title">対戦結果一覧</h2>
             <div class="upcoming-filter-bar">
                 <div class="upcoming-filter-item">
                     <label for="resultDateFrom">対戦日（開始）</label>
-                    <input type="date" id="resultDateFrom">
+                    <input type="date" id="resultDateFrom" disabled>
                 </div>
                 <div class="upcoming-filter-item">
                     <label for="resultDateTo">対戦日（終了）</label>
-                    <input type="date" id="resultDateTo">
+                    <input type="date" id="resultDateTo" disabled>
                 </div>
                 <div class="upcoming-filter-item upcoming-filter-team">
                     <label for="resultTeamFilter">チーム名</label>
-                    <select id="resultTeamFilter">
+                    <select id="resultTeamFilter" disabled>
                         <option value="">すべてのチーム</option>
                     </select>
                 </div>
                 <div class="upcoming-filter-item upcoming-filter-action">
-                    <button type="button" class="btn" id="resultFilterResetButton">条件をクリア</button>
+                    <button type="button" class="btn" id="resultFilterResetButton" disabled>条件をクリア</button>
                 </div>
             </div>
-            <div id="resultMatchCards">読込中...</div>
+            <p id="resultListStatus" class="result-empty-message" role="status"></p>
+            <button type="button" class="btn" id="resultLoadButton" hidden>対戦結果一覧を読み込む</button>
+            <div id="resultMatchCards"></div>
         </section>
     </main>
 
@@ -479,8 +482,13 @@
             }
         }
 
-        async function loadResultPage() {
-            const resultContainer = document.getElementById("resultMatchCards");
+        async function loadResultList() {
+            const status = document.getElementById("resultListStatus");
+            const loadButton = document.getElementById("resultLoadButton");
+            loadButton.hidden = true;
+            status.className = "result-empty-message";
+            status.textContent = "対戦結果を読み込んでいます…";
+
             try {
                 const response = await fetch("/api/finished-matches");
                 const result = await response.json();
@@ -501,13 +509,37 @@
                 await applyResultFilters();
             } catch (error) {
                 console.error("Result page load error:", error);
-                resultContainer.innerHTML = '<p class="result-error-message">対戦結果の読み込みに失敗しました</p>';
+                status.className = "result-error-message";
+                status.textContent = "対戦結果の読み込みに失敗しました";
+                loadButton.textContent = "再読み込み";
+                loadButton.hidden = false;
+                return;
             }
+
+            status.textContent = "";
+            setupResultFilters();
+            document.querySelectorAll("#resultListSection .upcoming-filter-bar :disabled").forEach((control) => {
+                control.disabled = false;
+            });
         }
 
         document.addEventListener("DOMContentLoaded", () => {
-            setupResultFilters();
-            loadResultPage();
+            const section = document.getElementById("resultListSection");
+            const loadButton = document.getElementById("resultLoadButton");
+            loadButton.addEventListener("click", loadResultList);
+
+            if (typeof IntersectionObserver === "undefined") {
+                loadButton.hidden = false;
+                return;
+            }
+
+            const observer = new IntersectionObserver(([entry]) => {
+                if (!entry.isIntersecting) return;
+
+                observer.disconnect();
+                loadResultList();
+            });
+            observer.observe(section);
         });
     </script>
 </body>
